@@ -14,11 +14,27 @@ class HTMLNODE():
         
         html_string = ""
         for prop in self.props:
-            html_string += f'{prop}="{self.props[prop]}" '
-        return html_string[:len(html_string)-1]
+            html_string += f' {prop}="{self.props[prop]}"'
+        return html_string[:len(html_string)]
 
     def __repr__(self):
         print(self.tag)
         print(self.value)
         print(self.children)
         print(self.props)
+
+class LeafNode(HTMLNODE):
+    def __init__(self, tag, value, props=None):
+        super().__init__(tag, value, None, props)
+
+    def to_html(self):
+        if self.value is None or self.value == "":
+            raise ValueError("LeafNodes must have a value")
+        if self.tag is None:
+            return self.value
+        else:
+            return f'"<{self.tag}{self.props_to_html()}>{self.value}</{self.tag}>"'
+        
+    def __repr__(self):
+        super().__repr__()
+        
