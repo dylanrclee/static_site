@@ -1,3 +1,4 @@
+import re
 from htmlnode import *
 from textnode import *
 
@@ -22,3 +23,17 @@ def split_nodes_delimiter(old_nodes, delimiter, text_type):
         if len(split_text_list) % 2 == 0:
             raise ValueError("Delimiter not found in node text")
     return new_nodes
+
+def extract_markdown_images(text):
+    matches = re.findall(r"\[(.*?)\]\((.*?)\)", text)
+    return matches
+
+def extract_markdown_links(text):
+    matches = re.findall(r"\[(.*?)\]\((.*?)\)", text)
+    return matches
+
+def split_nodes_image(old_nodes):
+    return
+
+def split_nodes_link(old_nodes):
+    return
