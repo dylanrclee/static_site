@@ -3,6 +3,7 @@ from htmlnode import HTMLNODE
 from htmlnode import LeafNode
 from htmlnode import ParentNode
 from textnode import *
+from split_nodes import split_nodes_delimiter
 
 class testhtmlnode(unittest.TestCase):
     def test_eq(self):
@@ -139,3 +140,60 @@ class testhtmlnode(unittest.TestCase):
 
         with self.assertRaisesRegex(TypeError, "TextType is none of the possible types"):
             text_node_to_html_node(node)
+
+    def test_split_nodes(self):
+        node = TextNode("This is text with a `code block` word", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node], "`", TextType.CODE)
+        self.assertEqual(new_nodes, [TextNode("This is text with a ", TextType.TEXT), 
+                                     TextNode("code block", TextType.CODE), 
+                                     TextNode(" word", TextType.TEXT)])
+
+    def test_split_multiple_nodes(self):
+        node1 = TextNode("This is text with a `code block` word", TextType.TEXT)
+        node2 = TextNode("This is text with a `second code block` word", TextType.TEXT)
+        node3 = TextNode("This is text with a `third code block` word", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node1, node2, node3], "`", TextType.CODE)
+        self.assertEqual(new_nodes, [TextNode("This is text with a ", TextType.TEXT), 
+                                     TextNode("code block", TextType.CODE), 
+                                     TextNode(" word", TextType.TEXT),
+                                     TextNode("This is text with a ", TextType.TEXT), 
+                                     TextNode("second code block", TextType.CODE), 
+                                     TextNode(" word", TextType.TEXT),
+                                     TextNode("This is text with a ", TextType.TEXT), 
+                                     TextNode("third code block", TextType.CODE), 
+                                     TextNode(" word", TextType.TEXT)])
+        
+    def test_split_nodes_italic(self):
+        node1 = TextNode("This is text with an _italic block_ word", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node1], "_", TextType.ITALIC)
+        self.assertEqual(new_nodes, [TextNode("This is text with an ", TextType.TEXT), 
+                                     TextNode("italic block", TextType.ITALIC), 
+                                     TextNode(" word", TextType.TEXT)])
+        
+    def test_split_nodes_bold(self):
+        node1 = TextNode("This is text with an **bold block** word", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node1], "**", TextType.BOLD)
+        self.assertEqual(new_nodes, [TextNode("This is text with an ", TextType.TEXT), 
+                                     TextNode("bold block", TextType.BOLD), 
+                                     TextNode(" word", TextType.TEXT)])
+        
+    def test_split_nodes_delim_fail(self):
+        node1 = TextNode("This is text with an **bold block word", TextType.TEXT)
+        with self.assertRaisesRegex(ValueError, "Delimiter not found in node text"):
+            split_nodes_delimiter([node1], "**", TextType.BOLD)
+
+    def test_split_nodes_with_empty_text(self):
+        node = TextNode("", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node], "`", TextType.CODE)
+        self.assertEqual(new_nodes, [TextNode("", TextType.TEXT)])
+
+    def test_split_nodes_with_empty_text(self):
+        node = TextNode("", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node], "`", TextType.CODE)
+        self.assertEqual(new_nodes, [])
+
+    def test_split_nodes_that_cause_an_empty_item(self):
+        node = TextNode("`code block` word", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node], "`", TextType.CODE)
+        self.assertEqual(new_nodes, [TextNode("code block", TextType.CODE),
+                                     TextNode(" word", TextType.TEXT)])

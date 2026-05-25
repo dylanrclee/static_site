@@ -8,6 +8,7 @@ class HTMLNODE():
     def to_html(self):
         raise NotImplementedError
     
+    # converts props parameter from dictionary to html
     def props_to_html(self):
         if self.props is None or self.props == {}:
             return ""
@@ -27,6 +28,7 @@ class LeafNode(HTMLNODE):
     def __init__(self, tag, value, props=None):
         super().__init__(tag, value, None, props)
 
+    # adds html tag parameter to front and back of value
     def to_html(self):
         if self.value is None or self.value == "":
             raise ValueError("LeafNodes must have a value")
