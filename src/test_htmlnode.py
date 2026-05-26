@@ -177,6 +177,16 @@ class testhtmlnode(unittest.TestCase):
                                      TextNode("bold block", TextType.BOLD), 
                                      TextNode(" word", TextType.TEXT)])
         
+    def test_split_nodes_with_multiple_blocks_with_same_type(self):
+        node = TextNode("This is text with a **bold block** word and **another bold block** word", 
+                        TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node], "**", TextType.BOLD)
+        self.assertEqual(new_nodes, [TextNode("This is text with a ", TextType.TEXT), 
+                                     TextNode("bold block", TextType.BOLD), 
+                                     TextNode(" word and ", TextType.TEXT),
+                                     TextNode("another bold block", TextType.BOLD),
+                                     TextNode(" word", TextType.TEXT)])
+        
     def test_split_nodes_delim_fail(self):
         node1 = TextNode("This is text with an **bold block word", TextType.TEXT)
         with self.assertRaisesRegex(ValueError, "Delimiter not found in node text"):
@@ -222,3 +232,91 @@ class testhtmlnode(unittest.TestCase):
 
         text4 = "asdf"
         self.assertEqual(extract_markdown_links(text4), [])
+
+    def test_split_links(self):
+        node = TextNode("This is text with a link [to boot dev](https://www.boot.dev) and [to youtube](https://www.youtube.com/@bootdotdev)",
+                        TextType.TEXT)
+        new_nodes = split_nodes_link([node])
+        self.assertEqual(new_nodes, [TextNode("This is text with a link ", TextType.TEXT),
+                                     TextNode("to boot dev", TextType.LINK, "https://www.boot.dev"),
+                                     TextNode(" and ", TextType.TEXT),
+                                     TextNode("to youtube", TextType.LINK, "https://www.youtube.com/@bootdotdev"),
+                                     ])
+    
+    def test_split_links_trailing_text(self):
+        node = TextNode("This is text with a link [to boot dev](https://www.boot.dev) and nothing else",
+                        TextType.TEXT)
+        new_nodes = split_nodes_link([node])
+        self.assertEqual(new_nodes, [TextNode("This is text with a link ", TextType.TEXT),
+                                     TextNode("to boot dev", TextType.LINK, "https://www.boot.dev"),
+                                     TextNode(" and nothing else", TextType.TEXT),
+                                     ])
+        
+    def test_split_links_multi_nodes(self):
+        node1 = TextNode("This is text with a link [to boot dev](https://www.boot.dev) and [to youtube](https://www.youtube.com/@bootdotdev)",
+                        TextType.TEXT)
+        node2 = TextNode("This is a second text with a link [to google](https://www.google.com) and [to twitter, no I will not call it X](https://www.X.com)",
+                        TextType.TEXT)
+        new_nodes = split_nodes_link([node1, node2])
+        self.assertEqual(new_nodes, [TextNode("This is text with a link ", TextType.TEXT),
+                                     TextNode("to boot dev", TextType.LINK, "https://www.boot.dev"),
+                                     TextNode(" and ", TextType.TEXT),
+                                     TextNode("to youtube", TextType.LINK, "https://www.youtube.com/@bootdotdev"),
+                                     TextNode("This is a second text with a link ", TextType.TEXT),
+                                     TextNode("to google", TextType.LINK, "https://www.google.com"),
+                                     TextNode(" and ", TextType.TEXT),
+                                     TextNode("to twitter, no I will not call it X", TextType.LINK, "https://www.X.com"),
+                                     ])
+        
+    def test_split_links_starts_with_link(self):
+        node = TextNode("[to boot dev](https://www.boot.dev) and [to youtube](https://www.youtube.com/@bootdotdev)",
+                        TextType.TEXT)
+        new_nodes = split_nodes_link([node])
+        self.assertEqual(new_nodes, [TextNode("to boot dev", TextType.LINK, "https://www.boot.dev"),
+                                     TextNode(" and ", TextType.TEXT),
+                                     TextNode("to youtube", TextType.LINK, "https://www.youtube.com/@bootdotdev"),
+                                     ])
+        
+    def test_split_images(self):
+        node = TextNode("This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and another ![second image](https://i.imgur.com/3elNhQu.png)",
+                        TextType.TEXT,)
+        new_nodes = split_nodes_image([node])
+        self.assertEqual(new_nodes, [TextNode("This is text with an ", TextType.TEXT),
+                                     TextNode("image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"),
+                                     TextNode(" and another ", TextType.TEXT),
+                                     TextNode("second image", TextType.IMAGE, "https://i.imgur.com/3elNhQu.png"),
+                                     ])
+        
+    def test_split_images_trailing_text(self):
+        node = TextNode("This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and nothing else",
+                        TextType.TEXT)
+        new_nodes = split_nodes_image([node])
+        self.assertEqual(new_nodes, [TextNode("This is text with an ", TextType.TEXT),
+                                     TextNode("image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"),
+                                     TextNode(" and nothing else", TextType.TEXT),
+                                     ])
+        
+    def test_split_images_multi_nodes(self):
+        node1 = TextNode("This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and another ![second image](https://i.imgur.com/3elNhQu.png)",
+                        TextType.TEXT,)
+        node2 = TextNode("This is text with a third ![image](https://i.imgur.com/picture3.png) and a fourth ![image](https://i.imgur.com/picture4.png)",
+                        TextType.TEXT,)
+        new_nodes = split_nodes_image([node1, node2])
+        self.assertEqual(new_nodes, [TextNode("This is text with an ", TextType.TEXT),
+                                     TextNode("image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"),
+                                     TextNode(" and another ", TextType.TEXT),
+                                     TextNode("second image", TextType.IMAGE, "https://i.imgur.com/3elNhQu.png"),
+                                     TextNode("This is text with a third ", TextType.TEXT),
+                                     TextNode("image", TextType.IMAGE, "https://i.imgur.com/picture3.png"),
+                                     TextNode(" and a fourth ", TextType.TEXT),
+                                     TextNode("image", TextType.IMAGE, "https://i.imgur.com/picture4.png"),
+                                     ])
+        
+    def test_split_images_starts_with_image(self):
+        node = TextNode("![image](https://i.imgur.com/zjjcJKZ.png) and another ![second image](https://i.imgur.com/3elNhQu.png)",
+                        TextType.TEXT,)
+        new_nodes = split_nodes_image([node])
+        self.assertEqual(new_nodes, [TextNode("image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"),
+                                     TextNode(" and another ", TextType.TEXT),
+                                     TextNode("second image", TextType.IMAGE, "https://i.imgur.com/3elNhQu.png"),
+                                     ])
