@@ -4,6 +4,7 @@ from htmlnode import LeafNode
 from htmlnode import ParentNode
 from textnode import *
 from split_nodes import *
+from markdown_blocks import *
 
 class testhtmlnode(unittest.TestCase):
     def test_eq(self):
@@ -348,3 +349,64 @@ class testhtmlnode(unittest.TestCase):
         new_nodes = text_to_textnodes(text)
         self.assertEqual(new_nodes, [TextNode("obi wan image", TextType.IMAGE, "https://i.imgur.com/fJRm4Vk.jpeg"),
                                      TextNode("second image", TextType.IMAGE, "https://i.imgur.com/second.jpeg")])
+        
+    def test_text_to_textnodes_with_back_to_back_links(self):
+        text = "[link](https://boot.dev)[other link](https://boot2.dev)"
+        new_nodes = text_to_textnodes(text)
+        self.assertEqual(new_nodes, [TextNode("link", TextType.LINK, "https://boot.dev"),
+                                     TextNode("other link", TextType.LINK, "https://boot2.dev")])
+        
+    def test_text_to_textnodes_with_blank_text(self):
+        text = ""
+        new_nodes = text_to_textnodes(text)
+        self.assertEqual(new_nodes, [])
+
+    def test_text_to_textnodes_with_just_text(self):
+        text = "There is nothing special with this text, it is just text"
+        new_nodes = text_to_textnodes(text)
+        self.assertEqual(new_nodes, [TextNode("There is nothing special with this text, it is just text", TextType.TEXT)])
+
+
+
+
+    def test_markdown_to_blocks(self):
+        md = """This is **bolded** paragraph
+
+This is another paragraph with _italic_ text and `code` here
+This is the same paragraph on a new line
+
+- This is a list
+- with items"""
+        blocks = markdown_to_blocks(md)
+        self.assertEqual(blocks, ["This is **bolded** paragraph",
+                                  "This is another paragraph with _italic_ text and `code` here\nThis is the same paragraph on a new line",
+                                  "- This is a list\n- with items"])
+        
+
+
+
+    def test_markdown_to_blocks_with_additional_space(self):
+        md = """This is **bolded** paragraph
+
+
+This is another paragraph with _italic_ text and `code` here
+This is the same paragraph on a new line
+
+
+- This is a list
+- with items"""
+        blocks = markdown_to_blocks(md)
+        self.assertEqual(blocks, ["This is **bolded** paragraph",
+                                  "This is another paragraph with _italic_ text and `code` here\nThis is the same paragraph on a new line",
+                                  "- This is a list\n- with items"])
+        
+    def test_markdown_to_blocks_with_beg_end_newlines(self):
+        md = """
+
+This is **bolded** paragraph
+
+- This is a list
+- with items"""
+        blocks = markdown_to_blocks(md)
+        self.assertEqual(blocks, ["This is **bolded** paragraph",
+                                  "- This is a list\n- with items"])
