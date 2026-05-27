@@ -216,7 +216,7 @@ class testhtmlnode(unittest.TestCase):
         text2 = "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png)"
         self.assertEqual(extract_markdown_images(text2), [("image", "https://i.imgur.com/zjjcJKZ.png")])
 
-        text3 = "[image](https://i.imgur.com/zjjcJKZ.png)"
+        text3 = "![image](https://i.imgur.com/zjjcJKZ.png)"
         self.assertEqual(extract_markdown_images(text3), [("image", "https://i.imgur.com/zjjcJKZ.png")])
 
         text4 = "asdf"
@@ -320,3 +320,31 @@ class testhtmlnode(unittest.TestCase):
                                      TextNode(" and another ", TextType.TEXT),
                                      TextNode("second image", TextType.IMAGE, "https://i.imgur.com/3elNhQu.png"),
                                      ])
+        
+    def test_text_to_textnodes(self):
+        text = "This is **text** with an _italic_ word and a `code block` and an ![obi wan image](https://i.imgur.com/fJRm4Vk.jpeg) and a [link](https://boot.dev)"
+        text_node = TextNode(text, TextType.TEXT)
+        new_nodes = split_nodes_image([text_node])
+        self.assertEqual(new_nodes, [TextNode("This is **text** with an _italic_ word and a `code block` and an ", TextType.TEXT),
+                                     TextNode("obi wan image", TextType.IMAGE, "https://i.imgur.com/fJRm4Vk.jpeg"),
+                                     TextNode(" and a [link](https://boot.dev)", TextType.TEXT),
+                                     ])
+        
+        new_nodes2 = text_to_textnodes(text)
+        self.assertEqual(new_nodes2, [TextNode("This is ", TextType.TEXT),
+                                      TextNode("text", TextType.BOLD),
+                                      TextNode(" with an ", TextType.TEXT),
+                                      TextNode("italic", TextType.ITALIC),
+                                      TextNode(" word and a ", TextType.TEXT),
+                                      TextNode("code block", TextType.CODE),
+                                      TextNode(" and an ", TextType.TEXT),
+                                      TextNode("obi wan image", TextType.IMAGE, "https://i.imgur.com/fJRm4Vk.jpeg"),
+                                      TextNode(" and a ",TextType.TEXT),
+                                      TextNode("link", TextType.LINK, "https://boot.dev")
+                                      ])
+        
+    def test_text_to_textnodes_with_back_to_back_images(self):
+        text = "![obi wan image](https://i.imgur.com/fJRm4Vk.jpeg)![second image](https://i.imgur.com/second.jpeg)"
+        new_nodes = text_to_textnodes(text)
+        self.assertEqual(new_nodes, [TextNode("obi wan image", TextType.IMAGE, "https://i.imgur.com/fJRm4Vk.jpeg"),
+                                     TextNode("second image", TextType.IMAGE, "https://i.imgur.com/second.jpeg")])
