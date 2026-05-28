@@ -400,6 +400,9 @@ This is the same paragraph on a new line
                                   "This is another paragraph with _italic_ text and `code` here\nThis is the same paragraph on a new line",
                                   "- This is a list\n- with items"])
         
+
+
+
     def test_markdown_to_blocks_with_beg_end_newlines(self):
         md = """
 
@@ -410,3 +413,81 @@ This is **bolded** paragraph
         blocks = markdown_to_blocks(md)
         self.assertEqual(blocks, ["This is **bolded** paragraph",
                                   "- This is a list\n- with items"])
+        
+
+    def test_block_to_block_type_Heading(self):
+        Block_Type = block_to_block_type("### This is a header")
+        self.assertEqual(Block_Type, BlockType.HEADING)
+
+    def test_block_to_block_type_Heading_6_digits(self):
+        Block_Type = block_to_block_type("###### This is a header")
+        self.assertEqual(Block_Type, BlockType.HEADING)
+
+    def test_block_to_block_type_Heading_7_digits(self):
+        Block_Type = block_to_block_type("####### This is a header")
+        self.assertEqual(Block_Type, BlockType.PARAGRAPH)
+
+    def test_block_to_block_type_Heading_fail(self):
+        Block_Type = block_to_block_type("######This is a header")
+        self.assertEqual(Block_Type, BlockType.PARAGRAPH)
+
+    def test_block_to_block_type_code(self):
+        Block_Type = block_to_block_type("```\nThis is code```")
+        self.assertEqual(Block_Type, BlockType.CODE)
+
+    def test_block_to_block_type_code_with_a_line_break(self):
+        Block_Type = block_to_block_type("""```
+                                         This is code```""")
+        self.assertEqual(Block_Type, BlockType.CODE)
+
+    def test_block_to_block_type_quote(self):
+        Block_Type = block_to_block_type(">This is a quote")
+        self.assertEqual(Block_Type, BlockType.QUOTE)
+
+    def test_block_to_block_type_quote_multiple_lines(self):
+        Block_Type = block_to_block_type(""">This is a quote
+>This is another quote
+>This is a third quote""")
+        self.assertEqual(Block_Type, BlockType.QUOTE)
+
+    def test_block_to_block_type_quote_multiple_lines_fail(self):
+        Block_Type = block_to_block_type(""">This is a quote
+>This is another quote
+<This is not a third quote""")
+        self.assertEqual(Block_Type, BlockType.PARAGRAPH)
+
+    def test_block_to_block_type_quote_multiple_lines_spaces(self):
+        Block_Type = block_to_block_type("""> This is a quote
+> This is another quote
+> This is not a third quote""")
+        self.assertEqual(Block_Type, BlockType.QUOTE)
+
+    def test_block_to_block_type_unordered_list(self):
+        Block_Type = block_to_block_type("""- This is a list item
+- This is another list item
+- This is a third list item""")
+        self.assertEqual(Block_Type, BlockType.UNORDERED_LIST)
+
+    def test_block_to_block_type_unordered_list_fail(self):
+        Block_Type = block_to_block_type("""- This is a list item
+-This is not another list item
+- This is a third list item""")
+        self.assertEqual(Block_Type, BlockType.PARAGRAPH)
+
+    def test_block_to_block_type_ordered_list(self):
+        Block_Type = block_to_block_type("""1. This is an ordered list item
+2. This is another ordered list item
+3. This is a third ordered list item""")
+        self.assertEqual(Block_Type, BlockType.ORDERED_LIST)
+
+    def test_block_to_block_type_ordered_list_fail(self):
+        Block_Type = block_to_block_type("""1. This is an ordered list item
+2. This is another ordered list item
+3.This is not a third ordered list item""")
+        self.assertEqual(Block_Type, BlockType.PARAGRAPH)
+
+    def test_block_to_block_type_ordered_list_fail_2(self):
+        Block_Type = block_to_block_type("""1. This is an ordered list item
+2. This is another ordered list item
+5. This is not a third ordered list item""")
+        self.assertEqual(Block_Type, BlockType.PARAGRAPH)
