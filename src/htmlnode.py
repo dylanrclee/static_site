@@ -30,10 +30,12 @@ class LeafNode(HTMLNODE):
 
     # adds html tag parameter to front and back of value
     def to_html(self):
-        if self.value is None or self.value == "":
+        if self.value is None:
             raise ValueError("LeafNodes must have a value")
         if self.tag is None:
             return self.value
+        if self.tag == "img":
+            return f'<{self.tag}{self.props_to_html()}>{self.value}'
         return f'<{self.tag}{self.props_to_html()}>{self.value}</{self.tag}>'
         
     def __repr__(self):

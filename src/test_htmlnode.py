@@ -5,6 +5,7 @@ from htmlnode import ParentNode
 from textnode import *
 from split_nodes import *
 from markdown_blocks import *
+from markdown_to_html import *
 
 class testhtmlnode(unittest.TestCase):
     def test_eq(self):
@@ -40,10 +41,7 @@ class testhtmlnode(unittest.TestCase):
         self.assertEqual(node2.to_html(), '<p href="https://www.google.com">Hello, world!</p>')
 
         node3 = LeafNode("p", "", {"href": "https://www.google.com"})
-        with self.assertRaises(ValueError):
-            node3.to_html()
-        with self.assertRaisesRegex(ValueError, "LeafNodes must have a value"):
-            node3.to_html()
+        self.assertEqual(node3.to_html(), '<p href="https://www.google.com"></p>')
 
         node4 = LeafNode("p", None, {"href": "https://www.google.com"})
         with self.assertRaises(ValueError):
@@ -459,7 +457,7 @@ This is **bolded** paragraph
     def test_block_to_block_type_quote_multiple_lines_spaces(self):
         Block_Type = block_to_block_type("""> This is a quote
 > This is another quote
-> This is not a third quote""")
+> This is a third quote""")
         self.assertEqual(Block_Type, BlockType.QUOTE)
 
     def test_block_to_block_type_unordered_list(self):
@@ -491,3 +489,132 @@ This is **bolded** paragraph
 2. This is another ordered list item
 5. This is not a third ordered list item""")
         self.assertEqual(Block_Type, BlockType.PARAGRAPH)
+
+    
+    def test_paragraphs_basic(self):
+        md = """This is **bolded** paragraph"""
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(html, "<div><p>This is <b>bolded</b> paragraph</p></div>")
+    
+
+
+    def test_paragraphs(self):
+        md = """
+This is **bolded** paragraph
+text in a p
+tag here
+
+This is another paragraph with _italic_ text and `code` here
+
+"""
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(html, "<div><p>This is <b>bolded</b> paragraph text in a p tag here</p><p>This is another paragraph with <i>italic</i> text and <code>code</code> here</p></div>")
+
+    
+
+    def test_codeblock(self):
+        md = """
+```
+This is text that _should_ remain
+the **same** even with inline stuff
+```
+"""
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(html, "<div><pre><code>This is text that _should_ remain\nthe **same** even with inline stuff\n</code></pre></div>",)
+
+    
+
+    def test_ordered_and_unordered_lists(self):
+        self.maxDiff = None
+        md = """
+- This is the first unordered item
+- This is the second unordered item
+- This is the third unordered item
+
+1. This is the first ordered item
+2. This is the second ordered item
+3. This is the third ordered item
+4. Fourth
+5. Fifth
+6. Sixth
+7. Seventh
+8. Eighth
+9. Ninth
+10. Tenth
+"""
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(html, "<div><ul><li>This is the first unordered item</li><li>This is the second unordered item</li><li>This is the third unordered item</li></ul><ol><li>This is the first ordered item</li><li>This is the second ordered item</li><li>This is the third ordered item</li><li>Fourth</li><li>Fifth</li><li>Sixth</li><li>Seventh</li><li>Eighth</li><li>Ninth</li><li>Tenth</li></ol></div>")
+
+
+
+    def test_quote_and_headings(self):
+        self.maxDiff = None
+        md = """# Heading 1
+
+## Heading 2
+
+### Heading 3
+
+#### Heading 4
+
+##### Heading 5
+
+###### Heading 6
+
+####### Heading 7
+This is a new line for this heading
+
+> Quote 1
+> Quote 2
+
+> Quote 3
+"""
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(html, "<div><h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><h4>Heading 4</h4><h5>Heading 5</h5><h6>Heading 6</h6><p>####### Heading 7 This is a new line for this heading</p><blockquote>Quote 1 Quote 2</blockquote><blockquote>Quote 3</blockquote></div>")
+
+
+
+    def test_links_and_images(self):
+        self.maxDiff = None
+        md = """This is the start
+of a paragraph with a ![rick roll](https://i.imgur.com/aKaOqIh.gif) image 
+and a [link](https://boot.dev)"""
+
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(html, "<div><p>This is the start of a paragraph "\
+                         "with a <img src=\"https://i.imgur.com/aKaOqIh.gif\" alt=\"rick roll\"> image and a <a href=\"https://boot.dev\">link</a></p></div>")
+
+
+
+    def test_ordered_and_unordered_lists(self):
+        self.maxDiff = None
+        md = """
+- This is the first unordered item with ![rick roll](https://i.imgur.com/aKaOqIh.gif)
+- This is the second unordered item with [link](https://boot.dev)
+- This is the third unordered item with ![rick roll](https://i.imgur.com/aKaOqIh.gif)
+- This is the fourth unordered item with [link](https://boot.dev)
+
+1. This is the first ordered item with ![rick roll](https://i.imgur.com/aKaOqIh.gif)
+2. This is the second ordered item with [link](https://boot.dev)
+3. This is the third ordered item with ![rick roll](https://i.imgur.com/aKaOqIh.gif)
+4. This is the fourth ordered item with [link](https://boot.dev)
+"""
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(html, "<div><ul><li>This is the first unordered item with <img src=\"https://i.imgur.com/aKaOqIh.gif\" alt=\"rick roll\"></li><li>"\
+                         "This is the second unordered item with <a href=\"https://boot.dev\">link</a></li><li>"\
+                         "This is the third unordered item with <img src=\"https://i.imgur.com/aKaOqIh.gif\" alt=\"rick roll\"></li>"\
+                         "<li>This is the fourth unordered item with <a href=\"https://boot.dev\">link</a></li></ul><ol><li>"\
+                         "This is the first ordered item with <img src=\"https://i.imgur.com/aKaOqIh.gif\" alt=\"rick roll\"></li><li>"\
+                         "This is the second ordered item with <a href=\"https://boot.dev\">link</a></li><li>"\
+                         "This is the third ordered item with <img src=\"https://i.imgur.com/aKaOqIh.gif\" alt=\"rick roll\"></li><li>"\
+                         "This is the fourth ordered item with <a href=\"https://boot.dev\">link</a></li></ol></div>")
