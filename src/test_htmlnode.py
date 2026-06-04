@@ -6,6 +6,7 @@ from textnode import *
 from split_nodes import *
 from markdown_blocks import *
 from markdown_to_html import *
+from gencontent import *
 
 class testhtmlnode(unittest.TestCase):
     def test_eq(self):
@@ -618,3 +619,28 @@ and a [link](https://boot.dev)"""
                          "This is the second ordered item with <a href=\"https://boot.dev\">link</a></li><li>"\
                          "This is the third ordered item with <img src=\"https://i.imgur.com/aKaOqIh.gif\" alt=\"rick roll\"></li><li>"\
                          "This is the fourth ordered item with <a href=\"https://boot.dev\">link</a></li></ol></div>")
+
+    def test_extract_header(self):
+        md = "# Hello"
+        self.assertEqual(extract_title(md), "Hello")
+
+    def test_extract_header_no_header(self):
+        md = "not a header"
+        with self.assertRaisesRegex(Exception, "No h1 header found"):
+            extract_title(md)
+
+    def test_extract_header_multi_lines(self):
+        md = """# First Line
+second line
+third line"""
+        self.assertEqual(extract_title(md), "First Line")
+
+    def test_extract_header_h2_header(self):
+        md = "## header"
+        with self.assertRaisesRegex(Exception, "No h1 header found"):
+            extract_title(md)
+
+    def test_extract_header_h5_header(self):
+        md = "##### header"
+        with self.assertRaisesRegex(Exception, "No h1 header found"):
+            extract_title(md)
