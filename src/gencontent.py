@@ -9,7 +9,7 @@ def extract_title(markdown):
             return line.replace("#", "").strip()
     raise Exception("No h1 header found")
 
-def generate_page(from_path, template_path, dest_path):
+def generate_page(from_path, template_path, dest_path, basepath=None):
     print(f'Generating page from {from_path} to {dest_path} using {template_path}')
     
     with open(from_path) as f:
@@ -22,6 +22,7 @@ def generate_page(from_path, template_path, dest_path):
     title = extract_title(markdown_contents)
 
     dest_contents = template_contents.replace("{{ Title }}", title).replace("{{ Content }}", html_string)
+    dest_contents = dest_contents.replace('href="/', f'href="{basepath}').replace('src="/', f'src="{basepath}')
 
     dest_directory = os.path.dirname(dest_path)
     if not os.path.exists(dest_directory):
@@ -29,7 +30,7 @@ def generate_page(from_path, template_path, dest_path):
     with open(dest_path, "w") as d:
         d.write(dest_contents)
 
-def generate_page_recursive(dir_path_content="./content", template_path="./template.html", dest_dir_path="./public"):
+def generate_page_recursive(dir_path_content="./content", template_path="./template.html", dest_dir_path="./public", basepath=None):
     content_list = os.listdir(dir_path_content)
 
     for item in content_list:
@@ -38,7 +39,7 @@ def generate_page_recursive(dir_path_content="./content", template_path="./templ
         dest_path_html = dest_path.with_suffix(".html")
         
         if os.path.isfile(item_path):
-            generate_page(item_path, template_path, str(dest_path_html))
+            generate_page(item_path, template_path, str(dest_path_html), basepath)
         
         if os.path.isdir(item_path):
-            generate_page_recursive(item_path, template_path, str(dest_path))
+            generate_page_recursive(item_path, template_path, str(dest_path), basepath)
