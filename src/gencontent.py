@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 from markdown_to_html import *
 
@@ -27,3 +28,17 @@ def generate_page(from_path, template_path, dest_path):
         os.makedirs(dest_directory)
     with open(dest_path, "w") as d:
         d.write(dest_contents)
+
+def generate_page_recursive(dir_path_content="./content", template_path="./template.html", dest_dir_path="./public"):
+    content_list = os.listdir(dir_path_content)
+
+    for item in content_list:
+        item_path = f'{dir_path_content}/{item}'
+        dest_path = Path(f'{dest_dir_path}/{item}')
+        dest_path_html = dest_path.with_suffix(".html")
+        
+        if os.path.isfile(item_path):
+            generate_page(item_path, template_path, str(dest_path_html))
+        
+        if os.path.isdir(item_path):
+            generate_page_recursive(item_path, template_path, str(dest_path))
